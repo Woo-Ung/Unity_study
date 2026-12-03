@@ -12,9 +12,9 @@ TagManager:
   - Water
   - UI
   - Ground
-  - 
-  - 
-  - 
+  - Player
+  - Object
+  - Enemy
   - 
   - 
   - 
@@ -40,6 +40,18 @@ TagManager:
   m_SortingLayers:
   - name: Default
     uniqueID: 0
+    locked: 0
+  - name: Background
+    uniqueID: 4270751387
+    locked: 0
+  - name: Character
+    uniqueID: 2807307159
+    locked: 0
+  - name: Object
+    uniqueID: 1554463981
+    locked: 0
+  - name: Foreground
+    uniqueID: 3513202461
     locked: 0
   m_RenderingLayers:
   - Default

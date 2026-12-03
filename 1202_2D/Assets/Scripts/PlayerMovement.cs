@@ -4,112 +4,105 @@ using UnityEngine.Rendering;
 
 public class PlayerMovement : MonoBehaviour
 {
-    [SerializeField] private InputActionReference _myInputAction;
-    [SerializeField] private InputActionReference _jumpAction;
-    [SerializeField] private float _moveSpeed;
-    [SerializeField] private float _jumpSpeed;
-    private Vector2 _moveInput;
-    private Rigidbody2D _rigidbody;
-    private bool _isInputJump;
+    private const string ISGROUND = "IsGround";
+    private const string ISMOVING = "IsMoving";
 
-    //---
-    private void OnTriggerEnter2D(Collider2D collision)
-    {
-        
-    }
+    [SerializeField] private InputActionReference _moveInputAction;
+    [SerializeField] private InputActionReference _jumpInputAction;
+    [SerializeField] private float _moveSpeed;
+    [SerializeField] private float _jumpForce;
+
+    private FootChecker _footChecker;
+    private Animator _myAnimator;
+    private SpriteRenderer _spriteRenderer;
+    private Rigidbody2D _rigidbody;
+    private Vector2 _moveInput;
 
     private void Awake()
     {
         _rigidbody = GetComponent<Rigidbody2D>();
+        _spriteRenderer = GetComponent<SpriteRenderer>();
+        _footChecker = GetComponent<FootChecker>();
+        _myAnimator = GetComponent<Animator>();
+        _myAnimator.SetBool(ISMOVING, false);
     }
 
     private void Update()
     {
-        //Move();      
+        _myAnimator.SetBool(ISGROUND, _footChecker.IsGrounded);
     }
 
     private void FixedUpdate()
     {
-        MoveRigidbody();
-        Jump();
-    }
-
-    private void BindInputAction()
-    {
-        _myInputAction.action.performed += MoveReadValue;
-        _myInputAction.action.canceled += MoveRealValueCanceled;
-        _jumpAction.action.performed += JumpInput;
-    }    
-
-    private void UnbindUnputAction()
-    {
-        _myInputAction.action.performed -= MoveReadValue;
-        _myInputAction.action.canceled -= MoveRealValueCanceled;
-        _jumpAction.action.performed -= JumpInput;
+        Move();
     }
 
     private void OnEnable()
     {
-        _myInputAction.action.Enable();
-        _jumpAction.action.Enable();
+        _moveInputAction.action.Enable();
+        _jumpInputAction.action.Enable();
         BindInputAction();
-    }
 
+    }
     private void OnDisable()
     {
-        _myInputAction.action.Disable();
-        _jumpAction.action.Disable();
-        UnbindUnputAction();
+        _moveInputAction.action.Disable();
+        _jumpInputAction.action.Disable();
+        UnbindInputAction();
     }
 
-    private void JumpInput(InputAction.CallbackContext context)
+    private void BindInputAction()
     {
-        _isInputJump = true;
+        _moveInputAction.action.performed += MoveReadValuePerformed;
+        _moveInputAction.action.canceled += MoveReadValueCanceled;
+        _jumpInputAction.action.performed += JumpPerformed;
     }
 
-    private void Jump()
+    private void UnbindInputAction()
     {
-        if(!_isInputJump)
-        {
-            return;
-        }
-
-        Vector2 movement = new Vector2(_rigidbody.linearVelocityX, _jumpSpeed);
-
-        _rigidbody.linearVelocity = movement;
-
-        //_rigidbody.AddForceY(_jumpSpeed, ForceMode2D.Impulse);
-
-        _isInputJump = false;
+        _moveInputAction.action.performed -= MoveReadValuePerformed;
+        _moveInputAction.action.canceled -= MoveReadValueCanceled;
     }
 
-
-    private void MoveReadValue(InputAction.CallbackContext context)
-    {
-        _moveInput = context.ReadValue<Vector2>();        
+    private void JumpPerformed(InputAction.CallbackContext context)
+    {        
+        Jump();
     }
 
-    private void MoveRealValueCanceled(InputAction.CallbackContext context)
+    private void MoveReadValuePerformed(InputAction.CallbackContext context)
     {
+        _myAnimator.SetBool(ISMOVING, true);
+        _moveInput = context.ReadValue<Vector2>();
+    }
+  
+    private void MoveReadValueCanceled(InputAction.CallbackContext context)
+    {
+        _myAnimator.SetBool(ISMOVING, false);
         _moveInput = Vector2.zero;
     }
 
-    private void MoveRigidbody()
-    {
-        //Vector2 movement = new Vector2(_moveInput.x * _moveSpeed, _rigidbody.linearVelocityY);
+    private void Move()
+    { 
+        if(_moveInput.x < 0)
+        {
+            _spriteRenderer.flipX = true;
+        }
 
-        //_rigidbody.linearVelocity = movement;
+        else if(_moveInput.x > 0)
+        {
+            _spriteRenderer.flipX = false;
+        }
 
         _rigidbody.linearVelocityX = _moveInput.x * _moveSpeed;
     }
 
-    //private void Move()
-    //{
-    //    if(_moveInput == Vector2.zero)
-    //    {
-    //        return;
-    //    }
-    //    Vector3 movement = new Vector3(_moveInput.x, 0, 0);
-    //    transform.position += movement * _moveSpeed * Time.deltaTime;
-    //}
+    private void Jump()
+    {
+        if(!_footChecker.IsGrounded)
+        {
+            return;
+        }
+
+        _rigidbody.linearVelocityY = _jumpForce;
+    }
 }
